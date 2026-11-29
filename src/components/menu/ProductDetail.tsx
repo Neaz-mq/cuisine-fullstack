@@ -1,12 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, Check, Minus, Plus, Star, UtensilsCrossed } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Check,
+  Minus,
+  Plus,
+  Star,
+  UtensilsCrossed,
+} from "lucide-react";
 import { toast } from "react-toastify";
 import { useCart } from "@/context/CartContext";
 import { formatAmount } from "@/lib/currency-format";
+import ReviewsDialog, {
+  type ProductReview,
+} from "@/components/menu/ReviewsDialog";
 
 const FOCUS_RING =
   "focus:outline-none focus-visible:[outline:2px_solid_#FF9540] focus-visible:[outline-offset:2px]";
@@ -48,6 +59,10 @@ export type ProductDetailItem = {
   benefits: { label: string; value: string }[];
   rating: number | null;
   reviewCount: number;
+  /** "(20 Reviews)"-এ ক্লিক করলে যে তালিকা খোলে — সর্বশেষ ৫০টা পর্যন্ত। */
+  reviews: ProductReview[];
+  /** true = সত্যিকারের review নেই, তালিকাটা নমুনা (page.tsx-এর PLACEHOLDER দ্রষ্টব্য)। */
+  reviewsAreSample?: boolean;
 };
 
 /**
@@ -95,6 +110,7 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
 
   const [imageIndex, setImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
+  const [reviewsOpen, setReviewsOpen] = useState(false);
 
   /**
    * ⚠️ দেখানো দামটা **মোট**, এক ইউনিটের নয় — সংখ্যা বাড়ালে দামও বাড়ে।
@@ -111,14 +127,17 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
     quantity > 1
       ? formatAmount(
           (item.price * quantity).toFixed(item.currencyMinorUnits),
-          item.currency
+          item.currency,
         )
       : item.priceLabel;
 
   const oldTotalLabel =
     item.oldPrice != null
       ? quantity > 1
-        ? formatAmount((item.oldPrice * quantity).toFixed(item.currencyMinorUnits), item.currency)
+        ? formatAmount(
+            (item.oldPrice * quantity).toFixed(item.currencyMinorUnits),
+            item.currency,
+          )
         : (item.oldPriceLabel ?? null)
       : null;
 
@@ -129,7 +148,7 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
     // ⚠️ `+ length` — JS-এ ঋণাত্মক সংখ্যার `%` ঋণাত্মকই থাকে
     // (`-1 % 3 === -1`), আর সেটা array index হিসেবে `undefined` দিত।
     setImageIndex(
-      (prev) => (prev + direction + item.images.length) % item.images.length
+      (prev) => (prev + direction + item.images.length) % item.images.length,
     );
   };
 
@@ -190,12 +209,12 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
           {/* Frame 2147235205 — সাদা pill, উপরে ডানে। */}
           <span className="absolute right-4 top-4 rounded-full bg-white px-3 py-2 font-sora text-[12px] leading-[1.2] text-black">
             {item.soldOut
-            ? "Sold Out"
-            : !item.isAvailable
-              ? "Unavailable"
-              : item.servingsLeft != null && item.servingsLeft <= 5
-                ? `Only ${item.servingsLeft} left`
-                : "Food Available"}
+              ? "Sold Out"
+              : !item.isAvailable
+                ? "Unavailable"
+                : item.servingsLeft != null && item.servingsLeft <= 5
+                  ? `Only ${item.servingsLeft} left`
+                  : "Food Available"}
           </span>
 
           {hasGallery && (
@@ -206,7 +225,11 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                 aria-label="Previous photo"
                 className={`absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white text-black transition-opacity hover:opacity-80 ${FOCUS_RING}`}
               >
-                <ChevronLeft className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronLeft
+                  className="h-5 w-5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </button>
 
               <button
@@ -215,7 +238,11 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                 aria-label="Next photo"
                 className={`absolute right-4 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${FOCUS_RING}`}
               >
-                <ChevronRight className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                <ChevronRight
+                  className="h-5 w-5"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </button>
 
               {/* Frame 2147236403 — ছোট দাগ, gap 2, উচ্চতা 4। */}
@@ -265,9 +292,23 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                   </span>
                 </div>
 
-                <span className="font-sora text-[14px] font-normal leading-[1.2] text-black xl:text-[18px]">
-                  ({item.reviewCount} {item.reviewCount === 1 ? "Review" : "Reviews"})
-                </span>
+                {/**
+                 * ⚠️ এখন বোতাম, নিছক লেখা নয় — ক্লিক করলে review-র তালিকা
+                 * (ReviewsDialog) খোলে। হোভারে নিচে দাগ আর কমলা রং, যাতে
+                 * বোঝা যায় এটা ক্লিক করা যায়।
+                 */}
+                <button
+                  type="button"
+                  onClick={() => setReviewsOpen(true)}
+                  aria-haspopup="dialog"
+                  aria-label={`See all ${item.reviewCount} ${
+                    item.reviewCount === 1 ? "review" : "reviews"
+                  } for ${item.title}`}
+                  className={`font-sora text-[14px] font-normal leading-[1.2] text-black underline-offset-4 transition-colors hover:text-[#FF7100] hover:underline xl:text-[18px] ${FOCUS_RING}`}
+                >
+                  ({item.reviewCount}{" "}
+                  {item.reviewCount === 1 ? "Review" : "Reviews"})
+                </button>
               </div>
             )}
 
@@ -340,7 +381,11 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                   aria-label="Decrease quantity"
                   className={`flex h-10 w-10 items-center justify-center rounded-full bg-white text-black transition-opacity disabled:opacity-40 ${FOCUS_RING}`}
                 >
-                  <Minus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <Minus
+                    className="h-4 w-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 </button>
 
                 <span
@@ -356,7 +401,11 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                   aria-label="Increase quantity"
                   className={`flex h-10 w-10 items-center justify-center rounded-full bg-black text-white transition-opacity hover:opacity-80 ${FOCUS_RING}`}
                 >
-                  <Plus className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                  <Plus
+                    className="h-4 w-4"
+                    strokeWidth={1.5}
+                    aria-hidden="true"
+                  />
                 </button>
               </div>
             </div>
@@ -389,7 +438,10 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
                       aria-hidden="true"
                       className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FF9540]"
                     >
-                      <Check className="h-3.5 w-3.5 text-white" strokeWidth={3} />
+                      <Check
+                        className="h-3.5 w-3.5 text-white"
+                        strokeWidth={3}
+                      />
                     </span>
                     <span className="min-w-0 font-sora text-[14px] font-normal leading-[1.6] text-black/70 xl:text-[18px]">
                       {ingredient}
@@ -450,6 +502,16 @@ export default function ProductDetail({ item }: { item: ProductDetailItem }) {
           </div>
         </div>
       </div>
+
+      <ReviewsDialog
+        open={reviewsOpen}
+        onClose={() => setReviewsOpen(false)}
+        dishTitle={item.title}
+        rating={item.rating ?? 0}
+        reviewCount={item.reviewCount}
+        reviews={item.reviews}
+        isSample={item.reviewsAreSample}
+      />
     </section>
   );
 }

@@ -4,11 +4,16 @@ import { prisma } from "@/lib/prisma";
 import { getRestaurantSettings } from "@/lib/get-settings";
 import { auth } from "@/auth";
 import { displayPrice, findLiveOffers } from "@/lib/product-offers";
-import ProductDetail, { type ProductDetailItem } from "@/components/menu/ProductDetail";
+import ProductDetail, {
+  type ProductDetailItem,
+} from "@/components/menu/ProductDetail";
 import { dishStockOf, getDishStockMap } from "@/lib/stock-availability-db";
-import CustomerFeedback, { type FeedbackCard } from "@/components/menu/CustomerFeedback";
+import CustomerFeedback, {
+  type FeedbackCard,
+} from "@/components/menu/CustomerFeedback";
 import { MoreOptions, FullMenuCta } from "@/components/menu/MoreOptions";
 import { type MenuCardItem } from "@/components/menu/FoodCard";
+import { type ProductReview } from "@/components/menu/ReviewsDialog";
 
 /**
  * ⚠️ প্রতিটা request-এ নতুন করে render, build-এর সময় নয় — `/menu`-এর
@@ -76,6 +81,35 @@ const PLACEHOLDER_FEEDBACK: FeedbackCard[] = [
     authorImage: null,
   },
 ];
+
+/**
+ * ⚠️ PLACEHOLDER — "(20 Reviews)" ক্লিক করলে সত্যিকারের review না থাকলে
+ * যে নমুনা তালিকা খোলে। উপরের মন্তব্যের নিয়মই: একটা সত্যিকারের review
+ * এলে কোড নিজে থেকে আসলটা দেখায়, আর কয়েকটা জমলে এটা মুছে দেবেন।
+ */
+const PLACEHOLDER_REVIEWS: ProductReview[] = [
+  {
+    id: "placeholder-review-1",
+    rating: 5,
+    comment:
+      "The seasonal menu completely redefined what fresh dining means to us. Every single dish feels deeply intentional.",
+    authorName: "Ridoy Ahmed",
+    authorImage: null,
+    createdAt: null,
+  },
+  {
+    id: "placeholder-review-2",
+    rating: 4,
+    comment:
+      "Piping hot, restaurant-quality food and it arrived in half the time I expected.",
+    authorName: "Elena Rostova",
+    authorImage: null,
+    createdAt: null,
+  },
+];
+
+/** তালিকায় সর্বোচ্চ কটা review পাঠানো হবে (সংখ্যা/গড় সবগুলো থেকেই হিসাব হয়)। */
+const MAX_REVIEWS_IN_LIST = 50;
 
 export async function generateMetadata({
   params,
@@ -154,6 +188,7 @@ export default async function MenuItemPage({
         id: true,
         rating: true,
         comment: true,
+        createdAt: true,
         user: { select: { name: true, image: true } },
       },
     }),
@@ -185,7 +220,7 @@ export default async function MenuItemPage({
   ]);
 
   const ratingByItem = new Map(
-    siblingRatings.map((row) => [row.menuItemId, row._avg.rating])
+    siblingRatings.map((row) => [row.menuItemId, row._avg.rating]),
   );
 
   // Product offers — this dish and the three "More Options" cards show the
@@ -195,7 +230,13 @@ export default async function MenuItemPage({
     auth(),
   ]);
   const isMember = Boolean(session?.user?.id);
-  const shown = displayPrice(item.price, liveOffers.get(item.id), isMember, settings.currency, units);
+  const shown = displayPrice(
+    item.price,
+    liveOffers.get(item.id),
+    isMember,
+    settings.currency,
+    units,
+  );
   const price = shown.price;
 
   /**
@@ -206,13 +247,21 @@ export default async function MenuItemPage({
    * নেই" দাবি করা, আর সেটা প্রায় কখনোই সত্যি নয়।
    */
   const benefits = [
-    item.calories !== null ? { label: "Energy", value: `${item.calories} Kcal` } : null,
-    item.carbGrams !== null ? { label: "Carbs", value: `${item.carbGrams} gm` } : null,
-    item.fatGrams !== null ? { label: "Fats", value: `${item.fatGrams} gm` } : null,
+    item.calories !== null
+      ? { label: "Energy", value: `${item.calories} Kcal` }
+      : null,
+    item.carbGrams !== null
+      ? { label: "Carbs", value: `${item.carbGrams} gm` }
+      : null,
+    item.fatGrams !== null
+      ? { label: "Fats", value: `${item.fatGrams} gm` }
+      : null,
     item.proteinGrams !== null
       ? { label: "Protein", value: `${item.proteinGrams} gm` }
       : null,
-  ].filter((benefit): benefit is { label: string; value: string } => benefit !== null);
+  ].filter(
+    (benefit): benefit is { label: string; value: string } => benefit !== null,
+  );
 
   const averageRating =
     reviews.length > 0
@@ -251,7 +300,21 @@ export default async function MenuItemPage({
     // ⚠️ PLACEHOLDER — সত্যিকারের review এলে ডান দিকটা নিজে থেকেই
     // ব্যবহার হবে; উপরের মন্তব্য দ্রষ্টব্য।
     rating: averageRating ?? PLACEHOLDER_RATING.rating,
-    reviewCount: reviews.length > 0 ? reviews.length : PLACEHOLDER_RATING.reviewCount,
+    reviewCount:
+      reviews.length > 0 ? reviews.length : PLACEHOLDER_RATING.reviewCount,
+    // "(N Reviews)" ক্লিক করলে খোলা তালিকা — নতুন থেকে পুরনো, ৫০টা পর্যন্ত।
+    reviews:
+      reviews.length > 0
+        ? reviews.slice(0, MAX_REVIEWS_IN_LIST).map((review) => ({
+            id: review.id,
+            rating: review.rating,
+            comment: review.comment,
+            authorName: review.user.name ?? "Guest",
+            authorImage: review.user.image,
+            createdAt: review.createdAt.toISOString(),
+          }))
+        : PLACEHOLDER_REVIEWS, // ⚠️ PLACEHOLDER
+    reviewsAreSample: reviews.length === 0,
   };
 
   const related: MenuCardItem[] = siblings.map((sibling) => {
@@ -260,7 +323,7 @@ export default async function MenuItemPage({
       liveOffers.get(sibling.id),
       isMember,
       settings.currency,
-      units
+      units,
     );
     const siblingPrice = siblingShown.price;
     const siblingStock = dishStockOf(stockMap, sibling.id);
@@ -302,19 +365,23 @@ export default async function MenuItemPage({
   const satisfaction =
     reviews.length > 0 ? Math.round((happyCount / reviews.length) * 100) : 0;
 
-  const quoted = reviews.filter((review) => review.comment && review.comment.trim());
+  const quoted = reviews.filter(
+    (review) => review.comment && review.comment.trim(),
+  );
 
-  const realFeedback: FeedbackCard[] = quoted.slice(0, 2).map((review, index) => ({
-    id: review.id,
-    stat: index === 0 ? `${satisfaction}%` : (averageRating ?? 0).toFixed(1),
-    statLabel: index === 0 ? "Guest Satisfaction" : "Average Rating",
-    quote: review.comment!.trim(),
-    authorName: review.user.name ?? "Guest",
-    // ⚠️ ভূমিকাটা বানানো নয়, review-এর নিজের রেটিং — "5 star review"
-    // পড়লে বোঝা যায় মানুষটা কতটা খুশি ছিলেন।
-    authorRole: `${review.rating} star review`,
-    authorImage: review.user.image,
-  }));
+  const realFeedback: FeedbackCard[] = quoted
+    .slice(0, 2)
+    .map((review, index) => ({
+      id: review.id,
+      stat: index === 0 ? `${satisfaction}%` : (averageRating ?? 0).toFixed(1),
+      statLabel: index === 0 ? "Guest Satisfaction" : "Average Rating",
+      quote: review.comment!.trim(),
+      authorName: review.user.name ?? "Guest",
+      // ⚠️ ভূমিকাটা বানানো নয়, review-এর নিজের রেটিং — "5 star review"
+      // পড়লে বোঝা যায় মানুষটা কতটা খুশি ছিলেন।
+      authorRole: `${review.rating} star review`,
+      authorImage: review.user.image,
+    }));
 
   // ⚠️ PLACEHOLDER — দুটোর কম সত্যিকারের মতামত থাকলে নমুনা দুটো।
   const feedbackCards =
@@ -324,7 +391,10 @@ export default async function MenuItemPage({
     <>
       <ProductDetail item={detail} />
       {/* ⚠️ PLACEHOLDER — মাঝের ছবিটা স্থির; উপরের মন্তব্য দ্রষ্টব্য। */}
-      <CustomerFeedback cards={feedbackCards} centerImage={PLACEHOLDER_FEEDBACK_IMAGE} />
+      <CustomerFeedback
+        cards={feedbackCards}
+        centerImage={PLACEHOLDER_FEEDBACK_IMAGE}
+      />
       <MoreOptions items={related} />
       <FullMenuCta />
     </>
