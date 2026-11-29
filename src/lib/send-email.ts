@@ -27,6 +27,8 @@
 import type { ReactElement } from "react";
 import { render } from "@react-email/render";
 import { EMAIL_FROM, describeEmailError, getResendClient, maskEmail } from "@/lib/resend";
+// >>> CHANGED (১/২)
+import { shouldSkipEmailInDemo } from "@/lib/demo";
 
 export type SendEmailInput = {
   to: string;
@@ -64,6 +66,15 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export async function sendEmail(input: SendEmailInput): Promise<SendEmailResult> {
   const to = input.to.trim();
   const who = maskEmail(to);
+
+  // >>> CHANGED (২/২): demo deployment (DEMO_MODE=true) — don't email other
+  // people (order status, supplier, rider summary; see lib/demo.ts). Answers
+  // "ok" so callers carry on exactly as if it had been sent (e.g. the supplier
+  // order is still marked as emailed); the log line says what really happened.
+  if (shouldSkipEmailInDemo(input.tag)) {
+    console.info(`[email:${input.tag}] to ${who} skipped (demo mode)`);
+    return { ok: true, id: "demo-skipped" };
+  }
 
   let html: string;
   let text: string;

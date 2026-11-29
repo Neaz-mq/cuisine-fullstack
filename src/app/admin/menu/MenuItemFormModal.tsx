@@ -193,6 +193,8 @@ function MenuItemFormModalContent({ open, onClose, item, categories, currency }:
   const [rows, setRows] = useState<RecipeRow[]>([]);
   const [recipeStatus, setRecipeStatus] = useState<"loading" | "ready" | "error">("loading");
   const [reloadKey, setReloadKey] = useState(0);
+  // >>> CHANGED (১/৩): সেভ করা recipe লাইন আসলে কয়টা ছিল তা মনে রাখি।
+  const [savedRecipeCount, setSavedRecipeCount] = useState(0);
 
   const [foodStatus, setFoodStatus] = useState(item?.foodStatus ?? "");
   const [prepTime, setPrepTime] = useState(toFieldValue(item?.prepTimeMinutes));
@@ -269,6 +271,7 @@ function MenuItemFormModalContent({ open, onClose, item, categories, currency }:
 
         setOptions([...known.values()].sort((a, b) => a.name.localeCompare(b.name)));
         setRows(loadedRows);
+        setSavedRecipeCount(loadedRows.length); // >>> CHANGED (২/৩)
         setRecipeStatus("ready");
       } catch {
         if (!cancelled) setRecipeStatus("error");
@@ -346,7 +349,15 @@ function MenuItemFormModalContent({ open, onClose, item, categories, currency }:
     }
 
     // Customer-facing list = recipe (inventory) ingredient names only.
-    const allTags = [...recipeNames];
+    // >>> CHANGED (৩/৩): পদে আগে থেকে ট্যাগ আছে কিন্তু কোনো recipe লাইন কখনো
+    // ছিল না (যেমন স্যাম্পল/seed ডেটা), আর এখনো বানানো হয়নি — তখন পুরোনো ট্যাগ
+    // মুছে ফেলা চলবে না। recipe থাকলে বা সেটা মুছে ফেললে আগের নিয়মই খাটে।
+    const keepLegacyTags =
+      isEdit &&
+      savedRecipeCount === 0 &&
+      recipeNames.length === 0 &&
+      (item?.ingredientTags?.length ?? 0) > 0;
+    const allTags = keepLegacyTags ? [...item!.ingredientTags] : [...recipeNames];
     if (allTags.length > 20) {
       return setError("A dish can show at most 20 ingredients. Remove a few.");
     }

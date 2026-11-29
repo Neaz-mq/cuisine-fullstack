@@ -2,6 +2,8 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 import { authConfig } from "@/auth.config";
 import { isStaffRole } from "@/lib/permissions";
+// DEMO (1/3): demo-account helpers, see lib/demo.ts
+import { isDemoEmail, isDemoBlockedRequest, demoBlockedBody } from "@/lib/demo";
 import {
   PANEL_PREFIXES,
   PANEL_VIEW_HEADER,
@@ -33,7 +35,8 @@ import {
  *   - session exists, wrong role → / (home)
  *
  * The matcher controls which routes this runs on — static files, images,
- * and api routes are excluded for performance.
+ * and most api routes are excluded for performance. Only /api/admin and
+ * /api/account are included, solely for the demo-account guard below.
  */
 const { auth } = NextAuth(authConfig);
 
@@ -41,6 +44,18 @@ export default auth((req) => {
   const isLoggedIn = !!req.auth?.user;
   const role = (req.auth?.user as { role?: string } | undefined)?.role;
   const { pathname } = req.nextUrl;
+
+  // DEMO (2/3): demo accounts may edit and delete freely, but may not change
+  // credentials or trigger real emails (see lib/demo.ts). Only API paths get
+  // here from the matcher below; every other API request is let through
+  // untouched, so nothing else about the API behaves differently.
+  if (pathname.startsWith("/api/")) {
+    const email = (req.auth?.user as { email?: string | null } | undefined)?.email;
+    if (isDemoEmail(email) && isDemoBlockedRequest(req.method, pathname)) {
+      return NextResponse.json(demoBlockedBody(), { status: 403 });
+    }
+    return NextResponse.next();
+  }
 
   const isOnPanelUrl = PANEL_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
@@ -135,5 +150,10 @@ export default auth((req) => {
 });
 
 export const config = {
-  matcher: ["/((?!api|_next/static|_next/image|favicon.ico).*)"],
+  // DEMO (3/3): the two /api patterns are new — see the guard at the top.
+  matcher: [
+    "/((?!api|_next/static|_next/image|favicon.ico).*)",
+    "/api/admin/:path*",
+    "/api/account/:path*",
+  ],
 };

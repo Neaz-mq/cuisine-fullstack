@@ -5,6 +5,8 @@ import "./globals.css";
 import "react-toastify/dist/ReactToastify.css";
 import { ToastContainer, Slide } from "react-toastify";
 import AuthProvider from "@/components/AuthProvider";
+// >>> CHANGED (১/২): demo-account টোস্ট গার্ড
+import DemoGuard from "@/components/DemoGuard";
 import { CartProvider } from "@/context/CartContext";
 import { TableOrderProvider } from "@/context/TableOrderContext";
 
@@ -100,6 +102,9 @@ export default function RootLayout({
             <TableOrderProvider>{children}</TableOrderProvider>
           </CartProvider>
         </AuthProvider>
+        {/* >>> CHANGED (২/২): ডেমো একাউন্টে DEMO_BLOCKED 403 এলে টোস্ট দেখায়।
+            ToastContainer-এর পাশেই থাকতে হবে। */}
+        <DemoGuard />
         <ToastContainer
           position="top-right"
           autoClose={3500}
