@@ -100,31 +100,37 @@ function formatDate(iso: string | null): string | null {
  * সময় পেছনের পাতা scroll হয় না, আর বন্ধ হলে focus ফিরে যায় যে
  * বোতামটা দিয়ে খোলা হয়েছিল সেখানে।
  */
-export default function ReviewsDialog({
-  open,
+export default function ReviewsDialog({ open, ...rest }: Props) {
+  // ⚠️ বন্ধ থাকলে ভেতরের অংশটা mount-ই হয় না, তাই প্রতিবার খোলার সময়
+  // বাছাই আর "Show more" আপনা থেকেই শুরুর অবস্থায় — আগের বার "Lowest"
+  // বেছে রাখলে পরেরবার সেটাই দেখে খদ্দের ভাবতেন কিছু হারিয়ে গেছে।
+  // (effect-এ setState করে reset করা যেত, কিন্তু React সেটাকে cascading
+  // render বলে — আর এই ভাবে কোনো effect-ই লাগে না।)
+  if (!open) return null;
+  return <ReviewsDialogContent {...rest} />;
+}
+
+function ReviewsDialogContent({
   onClose,
   dishTitle,
   rating,
   reviewCount,
   reviews,
   isSample = false,
-}: Props) {
+}: Omit<Props, "open">) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+
+  // ⚠️ ref-এর মান render-এর সময় লেখা যায় না (react-hooks/refs) — effect-এ।
+  // এতে keydown listener-এর effect-টা `onClose` বদলালেও আবার চলে না, তাই
+  // ProductDetail প্রতিবার নতুন inline `onClose` পাঠালেও focus নড়ে না।
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   const [sort, setSort] = useState<SortKey>("newest");
   const [visible, setVisible] = useState(PAGE_SIZE);
-
-  // প্রতিবার খোলার সময় শুরুর অবস্থায় — আগের বার "Lowest" বেছে রাখলে
-  // পরেরবার সেটাই দেখে খদ্দের ভাবতেন কিছু হারিয়ে গেছে।
-  useEffect(() => {
-    if (open) {
-      setSort("newest");
-      setVisible(PAGE_SIZE);
-    }
-  }, [open]);
 
   // সার্ভার review পাঠায় নতুন থেকে পুরনো। sort() এখন stable, তাই সমান
   // তারার মধ্যে নতুনটাই আগে থাকে।
@@ -135,8 +141,6 @@ export default function ReviewsDialog({
   }, [reviews, sort]);
 
   useEffect(() => {
-    if (!open) return;
-
     const previouslyFocused = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -173,9 +177,7 @@ export default function ReviewsDialog({
       document.body.style.overflow = previousOverflow;
       previouslyFocused?.focus?.();
     };
-  }, [open]);
-
-  if (!open) return null;
+  }, []);
 
   // তারা-ভাগ: ৫ থেকে ১।
   const counts = [5, 4, 3, 2, 1].map((stars) => ({
