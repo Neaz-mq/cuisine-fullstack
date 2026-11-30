@@ -133,13 +133,17 @@ const EMPTY_FORM: BillingFormData = {
  */
 function mergeProfile(
   form: BillingFormData,
-  profile: CheckoutProfile
+  profile: CheckoutProfile,
 ): { form: BillingFormData; country: Country | null; changed: boolean } {
   const next = { ...form };
   let changed = false;
   let country: Country | null = null;
 
-  if (!form.firstName.trim() && !form.lastName.trim() && profile.fullName.trim()) {
+  if (
+    !form.firstName.trim() &&
+    !form.lastName.trim() &&
+    profile.fullName.trim()
+  ) {
     const name = profile.fullName.trim();
     const cut = name.lastIndexOf(" ");
     next.firstName = cut === -1 ? name : name.slice(0, cut);
@@ -158,10 +162,16 @@ function mergeProfile(
       null;
     changed = true;
   }
-  const addressEmpty = !form.address.trim() && !form.city.trim() && !form.state.trim() && !form.zip.trim();
+  const addressEmpty =
+    !form.address.trim() &&
+    !form.city.trim() &&
+    !form.state.trim() &&
+    !form.zip.trim();
   if (addressEmpty && profile.address) {
     next.address = profile.address.address;
-    next.apartment = form.apartment.trim() ? form.apartment : profile.address.apartment;
+    next.apartment = form.apartment.trim()
+      ? form.apartment
+      : profile.address.apartment;
     next.city = profile.address.city;
     next.state = profile.address.state;
     next.zip = profile.address.zip;
@@ -172,7 +182,10 @@ function mergeProfile(
 
 type PaymentErrors = Partial<Record<"isAgreedToTerms", string>>;
 
-const SHIPPING_METHOD_MAP: Record<string, "UBER_EATS" | "FOOD_PANDA" | "OWN_DELIVERY"> = {
+const SHIPPING_METHOD_MAP: Record<
+  string,
+  "UBER_EATS" | "FOOD_PANDA" | "OWN_DELIVERY"
+> = {
   "uber-eats": "UBER_EATS",
   "food-panda": "FOOD_PANDA",
   "own-delivery": "OWN_DELIVERY",
@@ -185,7 +198,8 @@ const SHIPPING_METHOD_MAP: Record<string, "UBER_EATS" | "FOOD_PANDA" | "OWN_DELI
 const PHONE_REGEX = /^\+?[0-9]{7,15}$/;
 
 /** A money string is "nothing" if it parses to zero — "0", "0.00", "0.000". */
-const isPositive = (value: string | null | undefined) => !!value && parseFloat(value) > 0;
+const isPositive = (value: string | null | undefined) =>
+  !!value && parseFloat(value) > 0;
 
 /**
  * ── বাঁ কলামের অভিন্ন চেহারা ─────────────────────────────────────────
@@ -205,7 +219,8 @@ const isPositive = (value: string | null | undefined) => !!value && parseFloat(v
  * ওরা সাদা modal-এ বসে। এখানে উল্টো — কার্ডটাই cream, তাই ঘর সাদা
  * হতে হবে, নাহলে ঘরের কিনারা দেখাই যেত না।
  */
-const CARD = "flex flex-col gap-5 rounded-[20px] bg-[#F9F6F3] p-4 md:p-6 xl:p-[30px]";
+const CARD =
+  "flex flex-col gap-5 rounded-[20px] bg-[#F9F6F3] p-4 md:p-6 xl:p-[30px]";
 
 const CARD_TITLE =
   "font-frank-ruhl text-[20px] font-semibold leading-none text-black md:text-[24px] xl:text-[28px]";
@@ -213,11 +228,11 @@ const CARD_TITLE =
 const CARD_SUBTITLE = "mt-2 font-sora text-[12px] leading-[1.6] text-black/50";
 
 /** ফর্মের ঘর — সাদা, radius 12, উচ্চতা 46। */
-const FIELD_LABEL = "mb-1.5 block font-sora text-[12px] font-medium leading-none text-black";
+const FIELD_LABEL =
+  "mb-1.5 block font-sora text-[12px] font-medium leading-none text-black";
 
 const FIELD_INPUT =
   "h-[46px] w-full rounded-[12px] bg-white px-3.5 font-sora text-[13px] leading-none text-black placeholder:text-black/35 focus:outline-none focus-visible:[outline:2px_solid_#FF9540] focus-visible:[outline-offset:-2px]";
-
 
 const Carts = ({
   /**
@@ -239,7 +254,14 @@ const Carts = ({
     window.scrollTo(0, 0);
   }, []);
 
-  const { cartItems, increaseQty, decreaseQty, removeFromCart, clearCart, addToCart } = useCart();
+  const {
+    cartItems,
+    increaseQty,
+    decreaseQty,
+    removeFromCart,
+    clearCart,
+    addToCart,
+  } = useCart();
 
   // QR Table Ordering — when a customer arrived via a table's QR code
   // (/dine-in?table=<id>), isDineIn is true and tableId/tableLabel are set.
@@ -325,7 +347,9 @@ const Carts = ({
         if (!isCancelled) {
           // Belt-and-suspenders: never show something already in the
           // cart, even if the cart changed again while in flight.
-          setPairSuggestions(data.items.filter((s) => !cartItemIds.includes(s.id)));
+          setPairSuggestions(
+            data.items.filter((s) => !cartItemIds.includes(s.id)),
+          );
         }
       } catch {
         // Upsell is a nice-to-have — fail silently, keep the cart usable.
@@ -362,7 +386,7 @@ const Carts = ({
    * সেটা ফিরিয়ে দিত — একটা error যার কারণ পর্দায় কোথাও লেখা নেই।
    */
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "online">(
-    paymentMethods[0]?.code === "ONLINE" ? "online" : "cod"
+    paymentMethods[0]?.code === "ONLINE" ? "online" : "cod",
   );
   /**
    * ⚠️ পুরোনো `selectedCountry` (react-select) বাদ। দেশটা এখন ফোনের
@@ -392,7 +416,9 @@ const Carts = ({
    */
   const userId = session?.user?.id ?? null;
   const [profileLoadedFor, setProfileLoadedFor] = useState<string | null>(null);
-  const [pendingProfile, setPendingProfile] = useState<CheckoutProfile | null>(null);
+  const [pendingProfile, setPendingProfile] = useState<CheckoutProfile | null>(
+    null,
+  );
   const [autofilled, setAutofilled] = useState(false);
   /** Whose saved details are on screen — null when none are. */
   const [formOwner, setFormOwner] = useState<string | null>(null);
@@ -414,7 +440,11 @@ const Carts = ({
 
   // ⚠️ Signed out, or another account signed in on the same device: the
   // previous person's phone and home address must not stay on screen.
-  if (sessionStatus !== "loading" && formOwner !== null && formOwner !== userId) {
+  if (
+    sessionStatus !== "loading" &&
+    formOwner !== null &&
+    formOwner !== userId
+  ) {
     setFormOwner(null);
     setProfileLoadedFor(null);
     setAutofilled(false);
@@ -432,7 +462,9 @@ const Carts = ({
   const pickSavedAddress = (saved: SavedAddress) => {
     // The address's own contact number (Saved Addresses → phone), if it has one.
     const savedPhone = saved.phone ? splitE164(saved.phone) : null;
-    const savedCountry = savedPhone ? COUNTRIES.find((c) => c.code === savedPhone.countryCode) : undefined;
+    const savedCountry = savedPhone
+      ? COUNTRIES.find((c) => c.code === savedPhone.countryCode)
+      : undefined;
     setFormData((prev) => ({
       ...prev,
       address: saved.address,
@@ -458,7 +490,7 @@ const Carts = ({
         a.address === formData.address &&
         a.city === formData.city &&
         a.state === formData.state &&
-        a.zip === formData.zip
+        a.zip === formData.zip,
     )?.id ?? null;
 
   const hasCartItems = cartItems.length > 0;
@@ -486,7 +518,6 @@ const Carts = ({
     setAutofilled(false);
     setFormOwner(null);
   };
-
 
   const [isAgreedToTerms, setIsAgreedToTerms] = useState(false);
   // Opt-in checkbox for marketing offer emails — only shown/used for
@@ -580,20 +611,52 @@ const Carts = ({
    * ফাঁকা থাকে, যা schema এখন মেনে নেয়।
    *
    * ⚠️ state-এ দুটো মাঠই রয়ে গেছে (Order-এ দুটো কলাম), কিন্তু পর্দায়
-   * একটাই ঘর — তাই দেখানোর সময় আবার জোড়া লাগানো হয়। জোড়া-ভাগ-জোড়া
-   * করলে একটানা space হারায়, তাই `.trim()` ছাড়া কিছু করা হয় না।
+   * একটাই ঘর।
+   *
+   * ⚠️ **ঘরে যা দেখানো হয় তা firstName+lastName জুড়ে বানানো যাবে না।**
+   * আগে ঠিক তাই করা হতো, আর তাতে space টাইপ করাই যেত না: "Khadija "
+   * লিখলে ভাগ হতো first "Khadija", last "" — আর জোড়া লাগানোর সময়
+   * ফাঁকা lastName বাদ পড়ায় লেখা আবার "Khadija" হয়ে যেত, অর্থাৎ
+   * শেষের space গিলে ফেলা হতো। দু'শব্দের নাম তাই কখনো লেখাই যেত না।
+   *
+   * এখন খদ্দেরের টাইপ করা হুবহু লেখাটা `nameDraft`-এ রাখা হয় আর
+   * ঘরে সেটাই দেখানো হয়। firstName/lastName শুধু তার থেকে *বের করা*
+   * হয় (অর্ডারে যাওয়ার জন্য)।
+   *
+   * ⚠️ বাইরে থেকে নাম বদলালে (সংরক্ষিত তথ্য থেকে ভরা, "Clear") draft
+   * আর state মেলে না — তখন জোড়া-লাগানো নামটাই দেখানো হয়। এটা render-এ
+   * হিসাব করা হয়, effect-এ `setState` করে নয় (React সেটাকে cascading
+   * render বলে, আর lint-এও আটকায়)।
    */
-  const fullName = [formData.firstName, formData.lastName].filter(Boolean).join(" ");
-
-  const handleFullNameChange = (value: string) => {
+  const splitFullName = (value: string) => {
     const trimmed = value.trimStart();
     const cut = trimmed.lastIndexOf(" ");
-    setFormData((prev) => ({
-      ...prev,
+    return {
       firstName: cut === -1 ? trimmed : trimmed.slice(0, cut),
       lastName: cut === -1 ? "" : trimmed.slice(cut + 1),
+    };
+  };
+
+  const [nameDraft, setNameDraft] = useState("");
+  const draftParts = splitFullName(nameDraft);
+  const draftMatchesState =
+    draftParts.firstName === formData.firstName &&
+    draftParts.lastName === formData.lastName;
+  const fullName = draftMatchesState
+    ? nameDraft
+    : [formData.firstName, formData.lastName].filter(Boolean).join(" ");
+
+  const handleFullNameChange = (value: string) => {
+    // শুরুর ফাঁকা জায়গা ঢুকতে দেওয়া হয় না (আগের মতোই); মাঝের ও শেষের space থাকে।
+    const draft = value.trimStart();
+    setNameDraft(draft);
+    const { firstName, lastName } = splitFullName(draft);
+    setFormData((prev) => ({ ...prev, firstName, lastName }));
+    setErrors((prev) => ({
+      ...prev,
+      firstName: undefined,
+      lastName: undefined,
     }));
-    setErrors((prev) => ({ ...prev, firstName: undefined, lastName: undefined }));
   };
 
   const [paymentErrors, setPaymentErrors] = useState<PaymentErrors>({});
@@ -614,7 +677,10 @@ const Carts = ({
 
   // Only used before the first quote lands. No money decision is ever
   // made from it.
-  const subtotal = cartItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
+  const subtotal = cartItems.reduce(
+    (acc, item) => acc + item.price * item.quantity,
+    0,
+  );
 
   // An empty cart has nothing to price, so that case is DERIVED here at
   // render time rather than pushed into state by an effect calling
@@ -650,7 +716,11 @@ const Carts = ({
     const ceiling = Math.min(loyaltyInfo.points, maxAffordablePoints);
     const out: { points: number; value: number }[] = [];
 
-    for (let points = step; points <= ceiling && out.length < 4; points += step) {
+    for (
+      let points = step;
+      points <= ceiling && out.length < 4;
+      points += step
+    ) {
       out.push({ points, value: points * loyaltyInfo.redemption.rate });
     }
     return out;
@@ -685,12 +755,15 @@ const Carts = ({
         zip: formData.zip,
       };
 
-  const [debouncedAddress, setDebouncedAddress] = useState<typeof addressForQuote>(null);
+  const [debouncedAddress, setDebouncedAddress] =
+    useState<typeof addressForQuote>(null);
 
   // ⚠️ object নয়, একটা string-কে dependency করা হয়েছে। object প্রতি
   // render-এ নতুন reference পায়, তাই সেটা dep করলে effect-টা প্রতিবার
   // চলত আর debounce-এর কোনো মানেই থাকত না।
-  const addressKey = addressForQuote ? Object.values(addressForQuote).join("|") : "";
+  const addressKey = addressForQuote
+    ? Object.values(addressForQuote).join("|")
+    : "";
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedAddress(addressForQuote), 800);
@@ -785,7 +858,9 @@ const Carts = ({
             redeemPoints: redeemedPoints > 0 ? redeemedPoints : undefined,
             tipPercent: tipPercent ?? undefined,
             tipAmount:
-              tipPercent === null && customTip ? Number(customTip) || undefined : undefined,
+              tipPercent === null && customTip
+                ? Number(customTip) || undefined
+                : undefined,
           }),
         });
         const data = await res.json();
@@ -796,7 +871,8 @@ const Carts = ({
           // কথা, চুপ করে থাকার মতো নয়। বাকি status গুলো (429, 500)
           // ক্ষণস্থায়ী, তাই সেখানে আগের bill-ই থাকতে দেওয়া হয় আর
           // পরের পরিবর্তনে আবার চেষ্টা হয়।
-          if (res.status === 409) setQuoteError(data?.error ?? "We can't deliver to this address.");
+          if (res.status === 409)
+            setQuoteError(data?.error ?? "We can't deliver to this address.");
           return;
         }
 
@@ -826,7 +902,10 @@ const Carts = ({
   // is charged the tip they were shown.
   const tipPayload = {
     tipPercent: tipPercent ?? undefined,
-    tipAmount: tipPercent === null && customTip ? Number(customTip) || undefined : undefined,
+    tipAmount:
+      tipPercent === null && customTip
+        ? Number(customTip) || undefined
+        : undefined,
   };
 
   const handleConfirmOrder = async () => {
@@ -870,11 +949,13 @@ const Carts = ({
      * ⚠️ বার্তাটাও "First name" নয়, "Full name" — ঘরটার লেখা ওটাই,
      * আর গ্রাহক "First name" খুঁজে পেতেন না।
      */
-    if (!formData.firstName.trim()) newErrors.firstName = "Full name is required.";
+    if (!formData.firstName.trim())
+      newErrors.firstName = "Full name is required.";
     if (!formData.phoneNumber.trim()) {
       newErrors.phoneNumber = "Phone number is required.";
     } else if (!PHONE_REGEX.test(formData.phoneNumber.trim())) {
-      newErrors.phoneNumber = "Enter a valid phone number (digits only, 7-15 digits).";
+      newErrors.phoneNumber =
+        "Enter a valid phone number (digits only, 7-15 digits).";
     }
 
     // Everything below is delivery-only — a dine-in order has no
@@ -890,14 +971,18 @@ const Carts = ({
       // মান থাকে (ডিফল্ট বাংলাদেশ), তাই "বাছা হয়নি" অবস্থাই নেই।
 
       if (paymentMethod === "online") {
-        if (!isAgreedToTerms) newPaymentErrors.isAgreedToTerms = "You must agree to the condition.";
+        if (!isAgreedToTerms)
+          newPaymentErrors.isAgreedToTerms = "You must agree to the condition.";
       }
     }
 
     setErrors(newErrors);
     setPaymentErrors(newPaymentErrors);
 
-    if (Object.keys(newErrors).length > 0 || Object.keys(newPaymentErrors).length > 0) {
+    if (
+      Object.keys(newErrors).length > 0 ||
+      Object.keys(newPaymentErrors).length > 0
+    ) {
       return;
     }
 
@@ -933,7 +1018,8 @@ const Carts = ({
             orderType: "DINE_IN",
             tableId,
             couponCode: appliedCoupon?.code,
-            redeemPoints: cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
+            redeemPoints:
+              cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
             ...tipPayload,
           }),
         });
@@ -941,14 +1027,17 @@ const Carts = ({
         const data = await res.json();
 
         if (!res.ok) {
-          toast.error(data?.error ?? "Failed to place order. Please try again.", {
-            position: "top-center",
-            autoClose: 3000,
-            hideProgressBar: true,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-          });
+          toast.error(
+            data?.error ?? "Failed to place order. Please try again.",
+            {
+              position: "top-center",
+              autoClose: 3000,
+              hideProgressBar: true,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+            },
+          );
           return;
         }
 
@@ -1017,7 +1106,8 @@ const Carts = ({
             billing,
             shippingMethod,
             couponCode: appliedCoupon?.code,
-            redeemPoints: cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
+            redeemPoints:
+              cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
             ...tipPayload,
           }),
         });
@@ -1025,14 +1115,17 @@ const Carts = ({
         const data = await res.json();
 
         if (!res.ok) {
-          toast.error(data?.error ?? "Failed to start checkout. Please try again.", {
-            position: "top-center",
-            autoClose: 3000,
-            hideProgressBar: true,
-            closeOnClick: true,
-            pauseOnHover: true,
-            draggable: true,
-          });
+          toast.error(
+            data?.error ?? "Failed to start checkout. Please try again.",
+            {
+              position: "top-center",
+              autoClose: 3000,
+              hideProgressBar: true,
+              closeOnClick: true,
+              pauseOnHover: true,
+              draggable: true,
+            },
+          );
           setIsSubmitting(false);
           return;
         }
@@ -1051,7 +1144,8 @@ const Carts = ({
           billing,
           shippingMethod,
           couponCode: appliedCoupon?.code,
-          redeemPoints: cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
+          redeemPoints:
+            cappedRedeemedPoints > 0 ? cappedRedeemedPoints : undefined,
           ...tipPayload,
         }),
       });
@@ -1101,14 +1195,17 @@ const Carts = ({
       setPlacedOrderId(data.id);
     } catch (err) {
       console.error("Order submission failed:", err);
-      toast.error("Something went wrong placing your order. Please try again.", {
-        position: "top-center",
-        autoClose: 3000,
-        hideProgressBar: true,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-      });
+      toast.error(
+        "Something went wrong placing your order. Please try again.",
+        {
+          position: "top-center",
+          autoClose: 3000,
+          hideProgressBar: true,
+          closeOnClick: true,
+          pauseOnHover: true,
+          draggable: true,
+        },
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -1239,7 +1336,9 @@ const Carts = ({
         {/* Uber Eats */}
         <label
           className={`flex items-center justify-between gap-3 border px-3 py-3 md:px-4 cursor-pointer ${
-            selectedShipping === "uber-eats" ? "border-gray-500 bg-gray-50" : "border-gray-200"
+            selectedShipping === "uber-eats"
+              ? "border-gray-500 bg-gray-50"
+              : "border-gray-200"
           }`}
         >
           <div className="flex min-w-0 items-center gap-3 md:gap-4">
@@ -1262,7 +1361,7 @@ const Carts = ({
               <p className="text-xs md:text-sm text-gray-500">
                 {kitchenEta
                   ? `Delivery time: ${formatMinutes(kitchenEta.etaByMethod.UBER_EATS.min)}/${formatMinutes(
-                      kitchenEta.etaByMethod.UBER_EATS.max
+                      kitchenEta.etaByMethod.UBER_EATS.max,
                     )}`
                   : "Delivery time: calculating…"}
               </p>
@@ -1284,7 +1383,9 @@ const Carts = ({
         {/* Food Panda */}
         <label
           className={`flex items-center justify-between gap-3 border px-3 py-3 md:px-4 cursor-pointer ${
-            selectedShipping === "food-panda" ? "border-gray-500 bg-gray-50" : "border-gray-200"
+            selectedShipping === "food-panda"
+              ? "border-gray-500 bg-gray-50"
+              : "border-gray-200"
           }`}
         >
           <div className="flex min-w-0 items-center gap-3 md:gap-4">
@@ -1302,7 +1403,7 @@ const Carts = ({
               <p className="text-xs md:text-sm text-gray-500">
                 {kitchenEta
                   ? `Delivery time: ${formatMinutes(kitchenEta.etaByMethod.FOOD_PANDA.min)}/${formatMinutes(
-                      kitchenEta.etaByMethod.FOOD_PANDA.max
+                      kitchenEta.etaByMethod.FOOD_PANDA.max,
                     )}`
                   : "Delivery time: calculating…"}
               </p>
@@ -1324,7 +1425,9 @@ const Carts = ({
         {/* Restaurant's own delivery rider — live GPS tracked */}
         <label
           className={`flex items-center justify-between gap-3 border px-3 py-3 md:px-4 cursor-pointer ${
-            selectedShipping === "own-delivery" ? "border-gray-500 bg-gray-50" : "border-gray-200"
+            selectedShipping === "own-delivery"
+              ? "border-gray-500 bg-gray-50"
+              : "border-gray-200"
           }`}
         >
           <div className="flex min-w-0 items-center gap-3 md:gap-4">
@@ -1343,7 +1446,7 @@ const Carts = ({
               <p className="text-xs md:text-sm text-gray-500">
                 {kitchenEta
                   ? `Delivery time: ${formatMinutes(kitchenEta.etaByMethod.OWN_DELIVERY.min)}/${formatMinutes(
-                      kitchenEta.etaByMethod.OWN_DELIVERY.max
+                      kitchenEta.etaByMethod.OWN_DELIVERY.max,
                     )}`
                   : "Delivery time: calculating…"}
               </p>
@@ -1375,7 +1478,8 @@ const Carts = ({
         <div>
           <h4 className={CARD_TITLE}>Payment Method</h4>
           <p className={CARD_SUBTITLE}>
-            Choose your preferred payment method to complete your order securely.
+            Choose your preferred payment method to complete your order
+            securely.
           </p>
         </div>
 
@@ -1386,7 +1490,8 @@ const Carts = ({
               <div>
                 <p className="font-semibold text-gray-800">Pay at Table</p>
                 <p className="text-xs md:text-sm text-gray-600">
-                  A staff member will collect payment at your table when your order is ready.
+                  A staff member will collect payment at your table when your
+                  order is ready.
                 </p>
               </div>
             </div>
@@ -1399,7 +1504,10 @@ const Carts = ({
             {paymentMethods.map((method) => {
               const value = method.code === "ONLINE" ? "online" : "cod";
               return (
-                <label key={method.code} className="flex items-start gap-3 cursor-pointer">
+                <label
+                  key={method.code}
+                  className="flex items-start gap-3 cursor-pointer"
+                >
                   <input
                     type="radio"
                     name={`payment-${idSuffix}`}
@@ -1414,7 +1522,9 @@ const Carts = ({
                     }`}
                   ></span>
                   <div>
-                    <p className="font-semibold text-gray-800">{method.label}</p>
+                    <p className="font-semibold text-gray-800">
+                      {method.label}
+                    </p>
                     <p className="text-xs md:text-sm text-gray-600">
                       {method.description}
                     </p>
@@ -1454,9 +1564,9 @@ const Carts = ({
 
           <p className="text-xs md:text-sm text-gray-600 flex items-start gap-2">
             <span className="text-[#2C6252] text-lg">&#128274;</span>
-            You&apos;ll enter your card details securely on Stripe&apos;s payment page after
-            clicking &quot;Confirm your order&quot; below — we never see or store your card
-            number.
+            You&apos;ll enter your card details securely on Stripe&apos;s
+            payment page after clicking &quot;Confirm your order&quot; below —
+            we never see or store your card number.
           </p>
 
           <label className="flex items-center gap-2 mt-4 cursor-pointer">
@@ -1471,7 +1581,9 @@ const Carts = ({
             </span>
           </label>
           {paymentErrors.isAgreedToTerms && (
-            <p className="text-red-500 text-xs mt-1">{paymentErrors.isAgreedToTerms}</p>
+            <p className="text-red-500 text-xs mt-1">
+              {paymentErrors.isAgreedToTerms}
+            </p>
           )}
         </div>
       )}
@@ -1491,15 +1603,19 @@ const Carts = ({
         {isSubmitting
           ? "Placing order..."
           : isDineIn
-          ? "Send order to the kitchen"
-          : "Confirm your order"}
+            ? "Send order to the kitchen"
+            : "Confirm your order"}
       </button>
     </>
   );
 
   // Shipping method doesn't exist for dine-in — nothing is being shipped.
-  const shippingMethodSectionDesktop = isDineIn ? null : renderShippingMethodSection("desktop");
-  const shippingMethodSectionMobile = isDineIn ? null : renderShippingMethodSection("mobile");
+  const shippingMethodSectionDesktop = isDineIn
+    ? null
+    : renderShippingMethodSection("desktop");
+  const shippingMethodSectionMobile = isDineIn
+    ? null
+    : renderShippingMethodSection("mobile");
   const paymentMethodSectionDesktop = renderPaymentMethodSection("desktop");
   const paymentMethodSectionMobile = renderPaymentMethodSection("mobile");
 
@@ -1517,18 +1633,18 @@ const Carts = ({
     >
       <div className="mx-auto my-auto flex w-full max-w-[555px] flex-col items-center gap-6 rounded-[30px] bg-white p-6 text-center md:gap-8 md:p-[30px]">
         {/**
-          * Figma "Frame 2147225766" — 314.81 × 268.5। confetti, হালকা
-          * বৃত্ত আর rosette-ব্যাজ সবই এই একটা ছবির ভেতরে, তাই আগের
-          * হাতে-আঁকা বৃত্ত + SVG-টা বাদ।
-          *
-          * ⚠️ `unoptimized` — ছবিটা Cloudinary-র, আর next.config-এর
-          * images.remotePatterns-এ এই host না থাকলে next/image error
-          * দিত। ছবিটা আগে থেকেই ছোট PNG, তাই Next-এর optimizer
-          * না চললে কিছু হারায় না।
-          *
-          * মাপ: mobile-এ ২৩০px চওড়া (Figma-র অনুপাত ধরে রেখে), md থেকে
-          * Figma-র ৩১৫px। height সবসময় auto, তাই অনুপাত বিগড়ায় না।
-          */}
+         * Figma "Frame 2147225766" — 314.81 × 268.5। confetti, হালকা
+         * বৃত্ত আর rosette-ব্যাজ সবই এই একটা ছবির ভেতরে, তাই আগের
+         * হাতে-আঁকা বৃত্ত + SVG-টা বাদ।
+         *
+         * ⚠️ `unoptimized` — ছবিটা Cloudinary-র, আর next.config-এর
+         * images.remotePatterns-এ এই host না থাকলে next/image error
+         * দিত। ছবিটা আগে থেকেই ছোট PNG, তাই Next-এর optimizer
+         * না চললে কিছু হারায় না।
+         *
+         * মাপ: mobile-এ ২৩০px চওড়া (Figma-র অনুপাত ধরে রেখে), md থেকে
+         * Figma-র ৩১৫px। height সবসময় auto, তাই অনুপাত বিগড়ায় না।
+         */}
         <Image
           src="https://res.cloudinary.com/dzi3u164c/image/upload/v1792919966/Frame_2147225766_abup9m.png"
           alt=""
@@ -1548,8 +1664,8 @@ const Carts = ({
             Congratulations!
           </h2>
           <p className="font-sora text-[14px] leading-[1.6] text-black/70 md:text-[16px]">
-            Your order has been successfully placed. We&apos;re preparing your meal with fresh
-            ingredients.
+            Your order has been successfully placed. We&apos;re preparing your
+            meal with fresh ingredients.
           </p>
         </div>
 
@@ -1592,41 +1708,41 @@ const Carts = ({
     <div className="mx-auto w-full max-w-[1280px] px-4 md:px-10 xl:px-0">
       {successModal}
       {/**
-        * ⚠️ এখানে আগে ছিল:
-        *
-        *   -mt-4  lg:-ml-2  md:-ml-20  sm:-ml-36
-        *   3xl:px-[4.2rem]  xl:px-14  lg:px-0  2xl:px-4
-        *   3xl:mb-36  2xl:mb-28  xl:mb-28  lg:mb-24  sm:mb-10
-        *
-        * `-mt-4` পাতাটাকে উপরে টেনে **navbar-এর উপরে** বসিয়ে দিত, আর
-        * ঋণাত্মক left margin গুলো নির্দিষ্ট কিছু প্রস্থে "ঠিক" দেখাত,
-        * বাকি সব জায়গায় Container-এর কেন্দ্র থেকে সরিয়ে দিত। Our
-        * Chefs পাতাতেও হুবহু এই ধাঁচটাই ছিল, আর সেটাই ওখানকার
-        * এলোমেলো layout-এর কারণ ছিল।
-        *
-        * এখন বাকি (main) পাতাগুলোর একই section-padding — Reservation,
-        * Our Chefs, Menu CTA সবাই যেটা ব্যবহার করে। কোনো ঋণাত্মক
-        * margin নেই, তাই কোনো প্রস্থেই কিছু উপচে পড়ে না।
-        *
-        * ⚠️ `min-h-screen` বাদ। cart খালি থাকলে ওটা একটা লম্বা সাদা
-        * ফাঁকা জায়গা তৈরি করত, আর footer পর্দার অনেক নিচে চলে যেত।
-        */}
+       * ⚠️ এখানে আগে ছিল:
+       *
+       *   -mt-4  lg:-ml-2  md:-ml-20  sm:-ml-36
+       *   3xl:px-[4.2rem]  xl:px-14  lg:px-0  2xl:px-4
+       *   3xl:mb-36  2xl:mb-28  xl:mb-28  lg:mb-24  sm:mb-10
+       *
+       * `-mt-4` পাতাটাকে উপরে টেনে **navbar-এর উপরে** বসিয়ে দিত, আর
+       * ঋণাত্মক left margin গুলো নির্দিষ্ট কিছু প্রস্থে "ঠিক" দেখাত,
+       * বাকি সব জায়গায় Container-এর কেন্দ্র থেকে সরিয়ে দিত। Our
+       * Chefs পাতাতেও হুবহু এই ধাঁচটাই ছিল, আর সেটাই ওখানকার
+       * এলোমেলো layout-এর কারণ ছিল।
+       *
+       * এখন বাকি (main) পাতাগুলোর একই section-padding — Reservation,
+       * Our Chefs, Menu CTA সবাই যেটা ব্যবহার করে। কোনো ঋণাত্মক
+       * margin নেই, তাই কোনো প্রস্থেই কিছু উপচে পড়ে না।
+       *
+       * ⚠️ `min-h-screen` বাদ। cart খালি থাকলে ওটা একটা লম্বা সাদা
+       * ফাঁকা জায়গা তৈরি করত, আর footer পর্দার অনেক নিচে চলে যেত।
+       */}
       <div className="bg-white py-10 md:py-14 xl:py-[70px]">
         {/**
-          * ── দুই কলামের অনুপাত ────────────────────────────────────
-          *
-          * Figma-তে (1280px কন্টেন্ট প্রস্থে): Billing 672 · ফাঁক 60 ·
-          * Order summary 548। আগে `lg:grid-cols-3` + `col-span-2` ছিল,
-          * অর্থাৎ ২:১ — ডান কলামটা ~৪১৬px-এ আটকে থাকত, Figma-র চেয়ে
-          * ~১৩০px সরু।
-          *
-          * স্থির px না লিখে `fr` দেওয়া হয়েছে, যাতে 1280-এর নিচে
-          * অনুপাতটা (৫৫:৪৫) ঠিক রেখে দুটোই সমানুপাতে ছোট হয়। 1280-এ
-          * হিসাব মেলে হুবহু: (1280 − 60) × 672/1220 = 672।
-          *
-          * `minmax(0, …)` দরকার — নাহলে ভেতরের লম্বা লেখা বা ফর্মের
-          * min-content কলামটাকে অনুপাতের বাইরে ঠেলে চওড়া করে দিত।
-          */}
+         * ── দুই কলামের অনুপাত ────────────────────────────────────
+         *
+         * Figma-তে (1280px কন্টেন্ট প্রস্থে): Billing 672 · ফাঁক 60 ·
+         * Order summary 548। আগে `lg:grid-cols-3` + `col-span-2` ছিল,
+         * অর্থাৎ ২:১ — ডান কলামটা ~৪১৬px-এ আটকে থাকত, Figma-র চেয়ে
+         * ~১৩০px সরু।
+         *
+         * স্থির px না লিখে `fr` দেওয়া হয়েছে, যাতে 1280-এর নিচে
+         * অনুপাতটা (৫৫:৪৫) ঠিক রেখে দুটোই সমানুপাতে ছোট হয়। 1280-এ
+         * হিসাব মেলে হুবহু: (1280 − 60) × 672/1220 = 672।
+         *
+         * `minmax(0, …)` দরকার — নাহলে ভেতরের লম্বা লেখা বা ফর্মের
+         * min-content কলামটাকে অনুপাতের বাইরে ঠেলে চওড়া করে দিত।
+         */}
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,672fr)_minmax(0,548fr)] xl:gap-[60px]">
           {/* Left Column */}
           <div className="flex flex-col gap-4">
@@ -1652,7 +1768,8 @@ const Carts = ({
               {autofilled && (
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-[12px] bg-white px-3.5 py-2.5">
                   <p className="min-w-0 font-sora text-[12px] leading-[1.5] text-black/70">
-                    We&apos;ve filled in your saved details — check them before ordering.
+                    We&apos;ve filled in your saved details — check them before
+                    ordering.
                   </p>
                   <button
                     type="button"
@@ -1665,35 +1782,35 @@ const Carts = ({
               )}
 
               {/**
-                * ── Figma-র ফর্ম ────────────────────────────────────────
-                *
-                *   Full Name *      |  Phone Number *   (এক সারি)
-                *   Email Address
-                *   Address *
-                *   City | States | Zip                 (এক সারি)
-                *
-                * ⚠️ "First name / Last name" দুটো ঘর ছিল, এখন একটাই
-                * "Full Name" — Figma তাই বলে, আর সেটাই industry
-                * standard (Shopify, Stripe Checkout দুটোই একটামাত্র
-                * নাম রাখে)।
-                *
-                * নাম দু'ভাগে ভাগ করা ভঙ্গুর: পৃথিবীর বড় অংশে
-                * "first/last" ধারণাটাই নেই। ঘরটা শেষ space-এ ভাগ হয়,
-                * আর space না থাকলে পুরোটা firstName-এ যায় —
-                * lastName তখন ফাঁকা, যেটা এখন schema মেনে নেয়
-                * (lib/validations/checkout.ts দ্রষ্টব্য)।
-                *
-                * ⚠️ "Select country" dropdown-টা বাদ। দেশটা এখন ফোনের
-                * পতাকা থেকেই আসে, তাই দুবার জিজ্ঞেস করার মানে নেই —
-                * আর ওই react-select ঘরটাই পাতার একমাত্র বেমানান
-                * উপাদান ছিল।
-                *
-                * ⚠️ কিন্তু `billing.country` **delivery zone-এর
-                * geocoding-এ** যায়। তাই সেটা এখন `selectedCountry`
-                * থেকে নয়, ফোনের দেশ থেকে বসে — নিচের `setFormData`
-                * দ্রষ্টব্য। সুতোটা ছিঁড়লে দূরত্ব-ভিত্তিক ফি নীরবে
-                * flat-এ নেমে আসত।
-                */}
+               * ── Figma-র ফর্ম ────────────────────────────────────────
+               *
+               *   Full Name *      |  Phone Number *   (এক সারি)
+               *   Email Address
+               *   Address *
+               *   City | States | Zip                 (এক সারি)
+               *
+               * ⚠️ "First name / Last name" দুটো ঘর ছিল, এখন একটাই
+               * "Full Name" — Figma তাই বলে, আর সেটাই industry
+               * standard (Shopify, Stripe Checkout দুটোই একটামাত্র
+               * নাম রাখে)।
+               *
+               * নাম দু'ভাগে ভাগ করা ভঙ্গুর: পৃথিবীর বড় অংশে
+               * "first/last" ধারণাটাই নেই। ঘরটা শেষ space-এ ভাগ হয়,
+               * আর space না থাকলে পুরোটা firstName-এ যায় —
+               * lastName তখন ফাঁকা, যেটা এখন schema মেনে নেয়
+               * (lib/validations/checkout.ts দ্রষ্টব্য)।
+               *
+               * ⚠️ "Select country" dropdown-টা বাদ। দেশটা এখন ফোনের
+               * পতাকা থেকেই আসে, তাই দুবার জিজ্ঞেস করার মানে নেই —
+               * আর ওই react-select ঘরটাই পাতার একমাত্র বেমানান
+               * উপাদান ছিল।
+               *
+               * ⚠️ কিন্তু `billing.country` **delivery zone-এর
+               * geocoding-এ** যায়। তাই সেটা এখন `selectedCountry`
+               * থেকে নয়, ফোনের দেশ থেকে বসে — নিচের `setFormData`
+               * দ্রষ্টব্য। সুতোটা ছিঁড়লে দূরত্ব-ভিত্তিক ফি নীরবে
+               * flat-এ নেমে আসত।
+               */}
               <div className="grid grid-cols-1 gap-4 min-[560px]:grid-cols-2">
                 <div className="min-w-0">
                   <label htmlFor="checkout-name" className={FIELD_LABEL}>
@@ -1723,16 +1840,24 @@ const Carts = ({
                     {/* register পাতা আর Staff modal-এর হুবহু একই গড়ন। */}
                     <div className="flex h-[46px] items-stretch rounded-[12px] bg-white focus-within:[outline:2px_solid_#FF9540] focus-within:[outline-offset:-2px]">
                       <div className="flex shrink-0 items-stretch [&_button]:border-r-0 [&_button]:pl-3 [&_button]:pr-0 [&_button]:text-[13px]">
-                        <CountryCodeSelect value={phoneCountry} onChange={setPhoneCountry} />
+                        <CountryCodeSelect
+                          value={phoneCountry}
+                          onChange={setPhoneCountry}
+                        />
                       </div>
-                      <span className="my-auto ml-3 h-7 w-px shrink-0 bg-[#E6E1DC]" aria-hidden="true" />
+                      <span
+                        className="my-auto ml-3 h-7 w-px shrink-0 bg-[#E6E1DC]"
+                        aria-hidden="true"
+                      />
                       <input
                         id="checkout-phone"
                         name="phoneNumber"
                         type="tel"
                         inputMode="tel"
                         autoComplete="tel-national"
-                        placeholder={examplePhone(phoneCountry.code) || "Phone number"}
+                        placeholder={
+                          examplePhone(phoneCountry.code) || "Phone number"
+                        }
                         className="min-w-0 flex-1 rounded-r-[12px] bg-transparent px-3 font-sora text-[13px] leading-none text-black placeholder:text-black/35 focus:outline-none"
                         value={formData.phoneNumber}
                         onChange={handlePhoneChange}
@@ -1788,7 +1913,9 @@ const Carts = ({
                       onChange={handleChange}
                     />
                     {errors.email && (
-                      <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">{errors.email}</p>
+                      <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">
+                        {errors.email}
+                      </p>
                     )}
                   </div>
 
@@ -1805,7 +1932,11 @@ const Carts = ({
                           Manage
                         </Link>
                       </div>
-                      <div className="flex flex-wrap gap-2" role="group" aria-label="Saved addresses">
+                      <div
+                        className="flex flex-wrap gap-2"
+                        role="group"
+                        aria-label="Saved addresses"
+                      >
                         {savedAddresses.map((saved) => {
                           const selected = saved.id === selectedAddressId;
                           return (
@@ -1823,7 +1954,9 @@ const Carts = ({
                               <span className="font-sora text-[12px] font-semibold leading-tight text-black">
                                 {saved.label}
                                 {saved.isDefault && (
-                                  <span className="ml-1.5 font-normal text-black/45">· Default</span>
+                                  <span className="ml-1.5 font-normal text-black/45">
+                                    · Default
+                                  </span>
                                 )}
                               </span>
                               <span className="mt-0.5 max-w-[220px] truncate font-sora text-[11px] leading-tight text-black/55">
@@ -1863,7 +1996,9 @@ const Carts = ({
                   <div>
                     <label htmlFor="checkout-apartment" className={FIELD_LABEL}>
                       Apartment, suite etc{" "}
-                      <span className="font-normal text-black/40">(optional)</span>
+                      <span className="font-normal text-black/40">
+                        (optional)
+                      </span>
                     </label>
                     <input
                       id="checkout-apartment"
@@ -1893,7 +2028,9 @@ const Carts = ({
                         onChange={handleChange}
                       />
                       {errors.city && (
-                        <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">{errors.city}</p>
+                        <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">
+                          {errors.city}
+                        </p>
                       )}
                     </div>
 
@@ -1933,7 +2070,9 @@ const Carts = ({
                         onChange={handleChange}
                       />
                       {errors.zip && (
-                        <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">{errors.zip}</p>
+                        <p className="mt-1.5 font-sora text-[11px] text-[#D72A37]">
+                          {errors.zip}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -1960,25 +2099,25 @@ const Carts = ({
           </div>
 
           {/**
-            * ── ডান কলাম: Order summary ───────────────────────────────
-            *
-            * Figma "Web/Checkout"-এর ডান পাশটা: cream মোড়ক (radius 20,
-            * padding 30), ভেতরে প্রতিটা পদ একটা সাদা কার্ড — ছবি,
-            * নাম, বর্ণনা, দাম, ডানে মোছার আইকন আর নিচে − ০১ + stepper।
-            *
-            * ⚠️ পুরোনো markup-টা `3xl:text-sm 2xl:text-sm xl:text-sm
-            * lg:text-sm md:text-sm sm:text-[10px]` ধাঁচে লেখা ছিল —
-            * ছয়টা breakpoint-এ একই মান, শুধু সবচেয়ে ছোটটায় আলাদা।
-            * ওটা কার্যত `text-sm sm:text-[10px]`, কিন্তু পড়া যেত না
-            * আর বদলাতে গেলে ছয় জায়গায় হাত দিতে হতো। বাকি প্রজেক্ট
-            * mobile-first (`text-[13px] md:text-sm`), তাই এখানেও সেটাই।
-            *
-            * ⚠️ যা **যোগ করা হয়নি**: Figma-তে দামের পাশে একটা কাটা
-            * পুরোনো দাম (`$21.78 $20.10`) দেখানো আছে। আমাদের কোনো
-            * "আগের দাম" নেই — ছাড় আসে coupon/points থেকে,
-            * আর সেগুলো নিচে নিজের নিজের সারিতে দেখানো হয়। একটা কাটা
-            * সংখ্যা বানিয়ে দেখালে সেটা মিথ্যা হতো।
-            */}
+           * ── ডান কলাম: Order summary ───────────────────────────────
+           *
+           * Figma "Web/Checkout"-এর ডান পাশটা: cream মোড়ক (radius 20,
+           * padding 30), ভেতরে প্রতিটা পদ একটা সাদা কার্ড — ছবি,
+           * নাম, বর্ণনা, দাম, ডানে মোছার আইকন আর নিচে − ০১ + stepper।
+           *
+           * ⚠️ পুরোনো markup-টা `3xl:text-sm 2xl:text-sm xl:text-sm
+           * lg:text-sm md:text-sm sm:text-[10px]` ধাঁচে লেখা ছিল —
+           * ছয়টা breakpoint-এ একই মান, শুধু সবচেয়ে ছোটটায় আলাদা।
+           * ওটা কার্যত `text-sm sm:text-[10px]`, কিন্তু পড়া যেত না
+           * আর বদলাতে গেলে ছয় জায়গায় হাত দিতে হতো। বাকি প্রজেক্ট
+           * mobile-first (`text-[13px] md:text-sm`), তাই এখানেও সেটাই।
+           *
+           * ⚠️ যা **যোগ করা হয়নি**: Figma-তে দামের পাশে একটা কাটা
+           * পুরোনো দাম (`$21.78 $20.10`) দেখানো আছে। আমাদের কোনো
+           * "আগের দাম" নেই — ছাড় আসে coupon/points থেকে,
+           * আর সেগুলো নিচে নিজের নিজের সারিতে দেখানো হয়। একটা কাটা
+           * সংখ্যা বানিয়ে দেখালে সেটা মিথ্যা হতো।
+           */}
           <div className="flex flex-col gap-4 rounded-[20px] bg-[#F9F6F3] p-4 md:p-5 xl:p-[30px]">
             <h3 className="font-frank-ruhl text-[18px] font-semibold leading-none text-black md:text-[20px]">
               Order summary
@@ -1991,7 +2130,10 @@ const Carts = ({
                 </p>
               ) : (
                 cartItems.map((item) => (
-                  <div key={item.id} className="flex gap-3 rounded-[14px] bg-white p-3">
+                  <div
+                    key={item.id}
+                    className="flex gap-3 rounded-[14px] bg-white p-3"
+                  >
                     {item.imageUrl && (
                       <Image
                         src={item.imageUrl}
@@ -2016,7 +2158,11 @@ const Carts = ({
                           aria-label={`Remove ${item.title} from cart`}
                           className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-black/40 transition-colors hover:bg-[#D72A37]/10 hover:text-[#D72A37]"
                         >
-                          <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
+                          <Trash2
+                            className="h-4 w-4"
+                            strokeWidth={1.5}
+                            aria-hidden="true"
+                          />
                         </button>
                       </div>
 
@@ -2062,49 +2208,57 @@ const Carts = ({
             </div>
 
             {/* AI Upsell — "Pairs well with" */}
-            {cartItems.length > 0 && (isLoadingPairs || visiblePairSuggestions.length > 0) && (
-              <div className="pt-6 border-t border-gray-200">
-                <h4 className="text-sm font-semibold text-gray-800 mb-3">Pairs well with</h4>
-                {isLoadingPairs && visiblePairSuggestions.length === 0 ? (
-                  <p className="text-xs text-gray-400">Finding good pairings…</p>
-                ) : (
-                  <div className="space-y-3">
-                    {visiblePairSuggestions.map((suggestion) => (
-                      <div key={suggestion.id} className="flex items-center gap-3">
-                        {suggestion.imageUrl && (
-                          <Image
-                            src={suggestion.imageUrl}
-                            alt={suggestion.title}
-                            width={40}
-                            height={40}
-                            unoptimized
-                            className="w-10 h-10 object-cover rounded"
-                          />
-                        )}
-                        <div className="flex-1 min-w-0">
-                          <p
-                            className="text-xs font-medium text-gray-800 leading-snug line-clamp-2"
-                            title={suggestion.title}
-                          >
-                            {suggestion.title}
-                          </p>
-                          <p className="text-xs text-gray-500 mt-0.5">
-                            {currency} {suggestion.price.toFixed(2)}
-                          </p>
-                        </div>
-                        <button
-                          onClick={() => handleAddPairSuggestion(suggestion)}
-                          className="text-xs font-semibold text-green-700 border border-green-600 px-3 py-1 rounded hover:bg-green-50 transition-colors whitespace-nowrap"
-                          type="button"
+            {cartItems.length > 0 &&
+              (isLoadingPairs || visiblePairSuggestions.length > 0) && (
+                <div className="pt-6 border-t border-gray-200">
+                  <h4 className="text-sm font-semibold text-gray-800 mb-3">
+                    Pairs well with
+                  </h4>
+                  {isLoadingPairs && visiblePairSuggestions.length === 0 ? (
+                    <p className="text-xs text-gray-400">
+                      Finding good pairings…
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {visiblePairSuggestions.map((suggestion) => (
+                        <div
+                          key={suggestion.id}
+                          className="flex items-center gap-3"
                         >
-                          + Add
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            )}
+                          {suggestion.imageUrl && (
+                            <Image
+                              src={suggestion.imageUrl}
+                              alt={suggestion.title}
+                              width={40}
+                              height={40}
+                              unoptimized
+                              className="w-10 h-10 object-cover rounded"
+                            />
+                          )}
+                          <div className="flex-1 min-w-0">
+                            <p
+                              className="text-xs font-medium text-gray-800 leading-snug line-clamp-2"
+                              title={suggestion.title}
+                            >
+                              {suggestion.title}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-0.5">
+                              {currency} {suggestion.price.toFixed(2)}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleAddPairSuggestion(suggestion)}
+                            className="text-xs font-semibold text-green-700 border border-green-600 px-3 py-1 rounded hover:bg-green-50 transition-colors whitespace-nowrap"
+                            type="button"
+                          >
+                            + Add
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
             <div className="pt-10 border-t border-gray-200">
               {appliedCoupon && (
@@ -2127,7 +2281,6 @@ const Carts = ({
                 </div>
               )}
 
-
               {/* Loyalty points redemption — only shown to a logged-in
                   customer with a fetched balance (see the /api/loyalty/me
                   effect above). Automatic tier discount needs no UI here
@@ -2136,27 +2289,27 @@ const Carts = ({
               {loyaltyInfo && loyaltyInfo.redemption.canRedeem && (
                 <div className="mb-4 border border-gray-200 rounded px-4 py-3">
                   {/**
-                    * Figma "Redeem Loyalty Points" — চিপ, slider নয়।
-                    *
-                    * ⚠️ আগে একটা `<input type="range">` ছিল। দুটো
-                    * সমস্যা ছিল ওতে:
-                    *
-                    *   • কত পয়েন্টে কত ছাড়, সেটা টেনে না দেখা পর্যন্ত
-                    *     জানা যেত না — অথচ সিদ্ধান্তটা ঠিক ওই তথ্যের
-                    *     উপরেই নির্ভর করে
-                    *   • ছোঁয়া-পর্দায় slider-এর নির্ভুলতা খারাপ, আর
-                    *     `step` = minPoints হওয়ায় ভুল টানে ২০০ পয়েন্ট
-                    *     লাফিয়ে যেত
-                    *
-                    * চিপে দুটোই মেটে: প্রতিটায় পয়েন্ট **আর** টাকার
-                    * অঙ্ক লেখা, আর ট্যাপ নির্ভুল।
-                    *
-                    * ⚠️ ছাড়ের অঙ্কটা এখানে `points × rate` দিয়ে
-                    * দেখানো হয় — কিন্তু সেটা কেবল **প্রাক্কলন**।
-                    * সত্যিকারের অঙ্ক আসে /api/checkout/quote থেকে
-                    * (নিচের সবুজ লেখাটা), কারণ server সেটাকে
-                    * subtotal-এর সীমায় কেটেও দিতে পারে।
-                    */}
+                   * Figma "Redeem Loyalty Points" — চিপ, slider নয়।
+                   *
+                   * ⚠️ আগে একটা `<input type="range">` ছিল। দুটো
+                   * সমস্যা ছিল ওতে:
+                   *
+                   *   • কত পয়েন্টে কত ছাড়, সেটা টেনে না দেখা পর্যন্ত
+                   *     জানা যেত না — অথচ সিদ্ধান্তটা ঠিক ওই তথ্যের
+                   *     উপরেই নির্ভর করে
+                   *   • ছোঁয়া-পর্দায় slider-এর নির্ভুলতা খারাপ, আর
+                   *     `step` = minPoints হওয়ায় ভুল টানে ২০০ পয়েন্ট
+                   *     লাফিয়ে যেত
+                   *
+                   * চিপে দুটোই মেটে: প্রতিটায় পয়েন্ট **আর** টাকার
+                   * অঙ্ক লেখা, আর ট্যাপ নির্ভুল।
+                   *
+                   * ⚠️ ছাড়ের অঙ্কটা এখানে `points × rate` দিয়ে
+                   * দেখানো হয় — কিন্তু সেটা কেবল **প্রাক্কলন**।
+                   * সত্যিকারের অঙ্ক আসে /api/checkout/quote থেকে
+                   * (নিচের সবুজ লেখাটা), কারণ server সেটাকে
+                   * subtotal-এর সীমায় কেটেও দিতে পারে।
+                   */}
                   <div className="flex items-center justify-between gap-3">
                     <span className="font-frank-ruhl text-[15px] font-semibold leading-none text-black">
                       Redeem Loyalty Points
@@ -2193,7 +2346,8 @@ const Carts = ({
                               selected ? "text-white/80" : "text-black/50"
                             }`}
                           >
-                            Saves {currency} {option.value.toFixed(2)} on this order
+                            Saves {currency} {option.value.toFixed(2)} on this
+                            order
                           </span>
                         </button>
                       );
@@ -2236,13 +2390,13 @@ const Carts = ({
               {!appliedCoupon && (
                 <>
                   {/**
-                    * Figma-র "Enter your voucher" সারি: সাদা pill,
-                    * ভেতরে ডানদিকে gradient "Apply Now" বোতাম।
-                    *
-                    * ⚠️ বোতামটা ঘরের **ভেতরে** (`pr-1.5` + absolute
-                    * নয়, flex)। বাইরে বসালে সরু পর্দায় ইনপুটটা
-                    * ~৯০px-এ নেমে আসত, আর কোড টাইপ করাই কঠিন হতো।
-                    */}
+                   * Figma-র "Enter your voucher" সারি: সাদা pill,
+                   * ভেতরে ডানদিকে gradient "Apply Now" বোতাম।
+                   *
+                   * ⚠️ বোতামটা ঘরের **ভেতরে** (`pr-1.5` + absolute
+                   * নয়, flex)। বাইরে বসালে সরু পর্দায় ইনপুটটা
+                   * ~৯০px-এ নেমে আসত, আর কোড টাইপ করাই কঠিন হতো।
+                   */}
                   <div className="flex h-[50px] items-center rounded-full bg-white pl-4 pr-1.5 focus-within:[outline:2px_solid_#FF9540] focus-within:[outline-offset:-2px]">
                     <input
                       type="text"
@@ -2281,9 +2435,13 @@ const Carts = ({
                 // mt-4 শুধু voucher ঘরটা দেখা গেলে — ঘরটার নিজের নিচে কোনো
                 // margin নেই। coupon বসে গেলে ঘরটা লুকায়, তখন উপরের
                 // block-এর mb-4-ই যথেষ্ট; দুটো মিলে ফাঁক দ্বিগুণ হতো না।
-                <div className={`mb-4 border border-gray-200 rounded px-4 py-3 ${appliedCoupon ? "" : "mt-4"}`}>
+                <div
+                  className={`mb-4 border border-gray-200 rounded px-4 py-3 ${appliedCoupon ? "" : "mt-4"}`}
+                >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-gray-800">Add a tip</span>
+                    <span className="text-sm font-medium text-gray-800">
+                      Add a tip
+                    </span>
                     {bill && isPositive(bill.tipAmount) && (
                       <span className="text-xs font-semibold text-[#2C6252]">
                         {money(bill.tipAmount)}
@@ -2343,40 +2501,41 @@ const Carts = ({
                   </div>
 
                   <p className="text-[11px] text-gray-400 mt-2">
-                    Percentages are of the food subtotal, before tax. Goes to the staff, never taxed.
+                    Percentages are of the food subtotal, before tax. Goes to
+                    the staff, never taxed.
                   </p>
                 </div>
               )}
             </div>
             {/**
-              * ── হিসাবের সারিগুলো ─────────────────────────────────────
-              *
-              * Figma: সাদা কার্ড, radius 14, ভেতরে Subtotal / Standard
-              * delivery / Vat, নিচে একটা রেখা, তারপর "Total Price(2)"।
-              *
-              * নিচের প্রতিটা সংখ্যা আসে /api/checkout/quote থেকে — সেই
-              * একই কোড যা অর্ডার তৈরির সময় দাম কষে। ব্রাউজারে কিছুই
-              * হিসাব হয় না, তাই গ্রাহক যা পড়েন কার্ডে ঠিক সেটাই কাটে।
-              *
-              * ⚠️ `space-y-10` ছিল — ৪০px ফাঁক, অথচ Figma-তে ১২px।
-              * সারিগুলো এত দূরে থাকলে কোনটা কীসের যোগফল সেটা চোখে ধরা
-              * পড়ে না; হিসাবের তালিকা ঘন হওয়াই স্বাভাবিক।
-              */}
+             * ── হিসাবের সারিগুলো ─────────────────────────────────────
+             *
+             * Figma: সাদা কার্ড, radius 14, ভেতরে Subtotal / Standard
+             * delivery / Vat, নিচে একটা রেখা, তারপর "Total Price(2)"।
+             *
+             * নিচের প্রতিটা সংখ্যা আসে /api/checkout/quote থেকে — সেই
+             * একই কোড যা অর্ডার তৈরির সময় দাম কষে। ব্রাউজারে কিছুই
+             * হিসাব হয় না, তাই গ্রাহক যা পড়েন কার্ডে ঠিক সেটাই কাটে।
+             *
+             * ⚠️ `space-y-10` ছিল — ৪০px ফাঁক, অথচ Figma-তে ১২px।
+             * সারিগুলো এত দূরে থাকলে কোনটা কীসের যোগফল সেটা চোখে ধরা
+             * পড়ে না; হিসাবের তালিকা ঘন হওয়াই স্বাভাবিক।
+             */}
             <div className="flex flex-col gap-3 rounded-[14px] bg-white p-4">
               {/**
-                * Figma-র "1p. Beef Pizza — $12.99" সারিগুলো: প্রতিটার
-                * বাঁয়ে একটা কমলা টিক।
-                *
-                * ⚠️ উপরের কার্ডগুলোতেও একই পদ, একই দাম — তাহলে দুবার
-                * কেন? কারণ দুটোর কাজ আলাদা: উপরেরটা **সম্পাদনার**
-                * জায়গা (stepper, মোছা), আর এটা **রসিদ** — যা যাচ্ছে
-                * তার চূড়ান্ত তালিকা, ঠিক Subtotal-এর উপরে। টিকগুলো
-                * সেই "নিশ্চিত হয়েছে" ভাবটাই দেয়।
-                *
-                * ⚠️ `1p.` মানে "1 piece" — Figma-র লেখা। পরিমাণ ১-এর
-                * বেশি হলে সেটাই বসে (`3p.`), নাহলে সংখ্যাটা কোথাও
-                * দেখা যেত না আর দুটো তালিকা অমিল লাগত।
-                */}
+               * Figma-র "1p. Beef Pizza — $12.99" সারিগুলো: প্রতিটার
+               * বাঁয়ে একটা কমলা টিক।
+               *
+               * ⚠️ উপরের কার্ডগুলোতেও একই পদ, একই দাম — তাহলে দুবার
+               * কেন? কারণ দুটোর কাজ আলাদা: উপরেরটা **সম্পাদনার**
+               * জায়গা (stepper, মোছা), আর এটা **রসিদ** — যা যাচ্ছে
+               * তার চূড়ান্ত তালিকা, ঠিক Subtotal-এর উপরে। টিকগুলো
+               * সেই "নিশ্চিত হয়েছে" ভাবটাই দেয়।
+               *
+               * ⚠️ `1p.` মানে "1 piece" — Figma-র লেখা। পরিমাণ ১-এর
+               * বেশি হলে সেটাই বসে (`3p.`), নাহলে সংখ্যাটা কোথাও
+               * দেখা যেত না আর দুটো তালিকা অমিল লাগত।
+               */}
               {cartItems.length > 0 && (
                 <div className="flex flex-col gap-2.5 border-b border-black/10 pb-3">
                   {cartItems.map((item) => (
@@ -2416,7 +2575,11 @@ const Carts = ({
               <div className="flex flex-col gap-3 font-sora text-[13px] text-black/70">
                 <div className="flex justify-between">
                   <span>Subtotal</span>
-                  <span>{bill ? money(bill.subtotal) : `${currency} ${subtotal.toFixed(2)}`}</span>
+                  <span>
+                    {bill
+                      ? money(bill.subtotal)
+                      : `${currency} ${subtotal.toFixed(2)}`}
+                  </span>
                 </div>
 
                 {bill && isPositive(bill.comboSavings) && (
@@ -2428,14 +2591,18 @@ const Carts = ({
                 {bill && isPositive(bill.discountAmount) && (
                   <div className="flex justify-between">
                     <span>Discount</span>
-                    <span className="text-[#2C6252]">-{money(bill.discountAmount)}</span>
+                    <span className="text-[#2C6252]">
+                      -{money(bill.discountAmount)}
+                    </span>
                   </div>
                 )}
 
                 {bill && isPositive(bill.tierDiscountAmount) && (
                   <div className="flex justify-between">
                     <span>{loyaltyInfo?.tier.label} tier discount</span>
-                    <span className="text-[#2C6252]">-{money(bill.tierDiscountAmount)}</span>
+                    <span className="text-[#2C6252]">
+                      -{money(bill.tierDiscountAmount)}
+                    </span>
                   </div>
                 )}
 
@@ -2447,22 +2614,25 @@ const Carts = ({
                 )}
 
                 {/**
-                  * ⚠️ তিনটে আলাদা অবস্থা, তিন রকম লেখা — আর এই
-                  * পার্থক্যটাই এখানে আসল কাজ:
-                  *
-                  *   "Enter address"  ফি এখনো **জানা যায়নি**
-                  *   "$2.00"          ধাপ থেকে বসা ফি
-                  *   "Free"           সত্যিই বিনামূল্যে
-                  *
-                  * প্রথমটাকে "Free" দেখানো হতো আগে, আর সেটাই ছিল
-                  * সবচেয়ে বাজে ভুল: গ্রাহক Free পড়ে order দিতেন,
-                  * আর server (যে পুরো ঠিকানাটা পায়) $2 বসিয়ে দিত।
-                  */}
+                 * ⚠️ তিনটে আলাদা অবস্থা, তিন রকম লেখা — আর এই
+                 * পার্থক্যটাই এখানে আসল কাজ:
+                 *
+                 *   "Enter address"  ফি এখনো **জানা যায়নি**
+                 *   "$2.00"          ধাপ থেকে বসা ফি
+                 *   "Free"           সত্যিই বিনামূল্যে
+                 *
+                 * প্রথমটাকে "Free" দেখানো হতো আগে, আর সেটাই ছিল
+                 * সবচেয়ে বাজে ভুল: গ্রাহক Free পড়ে order দিতেন,
+                 * আর server (যে পুরো ঠিকানাটা পায়) $2 বসিয়ে দিত।
+                 */}
                 <div className="flex justify-between">
                   <span>
                     {isDineIn ? "Table service" : "Delivery charges"}
                     {bill?.deliveryZoneLabel && (
-                      <span className="text-gray-400"> · {bill.deliveryZoneLabel}</span>
+                      <span className="text-gray-400">
+                        {" "}
+                        · {bill.deliveryZoneLabel}
+                      </span>
                     )}
                   </span>
                   {deliveryFeePending ? (
@@ -2493,7 +2663,9 @@ const Carts = ({
                 {bill && isPositive(bill.pointsRedeemedAmount) && (
                   <div className="flex justify-between">
                     <span>Points redeemed ({bill.pointsRedeemed} pts)</span>
-                    <span className="text-[#2C6252]">-{money(bill.pointsRedeemedAmount)}</span>
+                    <span className="text-[#2C6252]">
+                      -{money(bill.pointsRedeemedAmount)}
+                    </span>
                   </div>
                 )}
 
@@ -2508,12 +2680,12 @@ const Carts = ({
               <div className="border-t border-black/10"></div>
 
               {/**
-                * ⚠️ Figma-তে লেখা "Total Price(2)" — বন্ধনীর সংখ্যাটা
-                * cart-এ কয়টা **পদ**, কয়টা ইউনিট নয়। দুটোর পার্থক্য
-                * আছে: এক পদের তিনটে কপি থাকলে ওখানে "(1)" বসে।
-                *
-                * `cartItems.length` সেটাই দেয়, তাই আলাদা হিসাব লাগেনি।
-                */}
+               * ⚠️ Figma-তে লেখা "Total Price(2)" — বন্ধনীর সংখ্যাটা
+               * cart-এ কয়টা **পদ**, কয়টা ইউনিট নয়। দুটোর পার্থক্য
+               * আছে: এক পদের তিনটে কপি থাকলে ওখানে "(1)" বসে।
+               *
+               * `cartItems.length` সেটাই দেয়, তাই আলাদা হিসাব লাগেনি।
+               */}
               <div className="flex items-baseline justify-between gap-3 font-sora text-[14px] font-semibold text-black">
                 <span>
                   Total Price
@@ -2522,7 +2694,9 @@ const Carts = ({
                   )}
                 </span>
                 <span className="text-[#2C6252]">
-                  {bill ? money(bill.totalAmount) : `${currency} ${subtotal.toFixed(2)}`}
+                  {bill
+                    ? money(bill.totalAmount)
+                    : `${currency} ${subtotal.toFixed(2)}`}
                 </span>
               </div>
 
