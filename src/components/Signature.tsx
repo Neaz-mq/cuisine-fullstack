@@ -80,11 +80,11 @@ const Signature = () => {
           hour: "numeric",
           hourCycle: "h23",
         }).format(now),
-        10
+        10,
       );
       setIsKitchenOpen(
         hourInRestaurantTz >= KITCHEN_OPEN_HOUR &&
-          hourInRestaurantTz < KITCHEN_CLOSE_HOUR
+          hourInRestaurantTz < KITCHEN_CLOSE_HOUR,
       );
     };
 
@@ -98,7 +98,8 @@ const Signature = () => {
     if (carousel) {
       const card = carousel.querySelector("div");
       const cardWidth = card?.clientWidth || 0;
-      const scrollAmount = direction === "left" ? -cardWidth - 48 : cardWidth + 48;
+      const scrollAmount =
+        direction === "left" ? -cardWidth - 48 : cardWidth + 48;
       carousel.scrollBy({ left: scrollAmount, behavior: "smooth" });
     }
   };
@@ -118,7 +119,14 @@ const Signature = () => {
               aria-hidden="true"
             >
               <div className="bg-white rounded-full w-6 h-6 flex items-center justify-center">
-                <Image src="/Group 811.svg" width={8} height={15} className="w-3.5 h-3.5" alt="Flag Icon" aria-hidden="true" />
+                <Image
+                  src="/Group 811.svg"
+                  width={8}
+                  height={15}
+                  className="w-3.5 h-3.5"
+                  alt="Flag Icon"
+                  aria-hidden="true"
+                />
               </div>
               Foreign customer for (food menu)
             </div>
@@ -173,7 +181,14 @@ const Signature = () => {
                         className="absolute top-2 right-2 bg-[#FFCA46] text-xs px-2 py-1 text-[#F6F6F6] font-medium flex items-center"
                         aria-label="Food Available"
                       >
-                        <Image src="/svg.svg" width={12} height={11} className="w-3 h-3 mr-1" alt="Available Icon" aria-hidden="true" />
+                        <Image
+                          src="/svg.svg"
+                          width={12}
+                          height={11}
+                          className="w-3 h-3 mr-1"
+                          alt="Available Icon"
+                          aria-hidden="true"
+                        />
                         Food Available
                       </span>
                     )}
@@ -187,10 +202,19 @@ const Signature = () => {
                       {item.title} - ${item.price.toFixed(2)}
                     </h2>
 
-                    <ul className="text-[#AAAAAA] mt-6 list-none text-sm p-0" aria-label={`${item.title} tags`}>
+                    <ul
+                      className="text-[#AAAAAA] mt-6 list-none text-sm p-0"
+                      aria-label={`${item.title} tags`}
+                    >
                       {item.tags.map((tag, idx) => (
-                        <li key={idx} className="flex items-center gap-2 mb-1 ml-2 ">
-                          <div className="w-5 h-5 bg-green-500 rounded-sm flex items-center justify-center" aria-hidden="true">
+                        <li
+                          key={idx}
+                          className="flex items-center gap-2 mb-1 ml-2 "
+                        >
+                          <div
+                            className="w-5 h-5 bg-green-500 rounded-sm flex items-center justify-center"
+                            aria-hidden="true"
+                          >
                             <svg
                               xmlns="http://www.w3.org/2000/svg"
                               className="w-3.5 h-3.5 text-white"
@@ -199,10 +223,16 @@ const Signature = () => {
                               stroke="currentColor"
                               strokeWidth={3}
                             >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M5 13l4 4L19 7"
+                              />
                             </svg>
                           </div>
-                          <span className="text-gray-400 3xl:text-sm 2xl:text-sm xl:text-sm lg:text-sm md:text-sm sm:text-xs">{tag}</span>
+                          <span className="text-gray-400 3xl:text-sm 2xl:text-sm xl:text-sm lg:text-sm md:text-sm sm:text-xs">
+                            {tag}
+                          </span>
                         </li>
                       ))}
                     </ul>
@@ -222,11 +252,13 @@ const Signature = () => {
                             quantity: 1,
                             imageUrl: item.image,
                           });
-                          toast.success(`${item.title} added to cart successfully!`, {
-                            position: "top-center",
-                            autoClose: 2000,
-                            hideProgressBar: true,
-                          });
+                          toast.success(
+                            `${item.title} added to cart successfully!`,
+                            {
+                              autoClose: 2000,
+                              hideProgressBar: true,
+                            },
+                          );
                         }}
                         className={`mt-2 py-1 px-3 md:py-2 ml-2 md:px-4 w-auto whitespace-nowrap border-none rounded-sm flex items-center justify-center
                    ${
@@ -241,7 +273,8 @@ const Signature = () => {
 
                       {!isKitchenOpen && (
                         <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-black text-white text-center text-[10px] md:text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none rounded-sm">
-                          Kitchen will open at {KITCHEN_OPEN_HOUR}:00 (restaurant time)
+                          Kitchen will open at {KITCHEN_OPEN_HOUR}:00
+                          (restaurant time)
                         </div>
                       )}
                     </div>
@@ -251,7 +284,10 @@ const Signature = () => {
             </div>
 
             {/* Navigation Arrows */}
-            <nav className="absolute -bottom-14 left-0 w-full flex justify-start z-20 sm:ml-0" aria-label="Carousel navigation">
+            <nav
+              className="absolute -bottom-14 left-0 w-full flex justify-start z-20 sm:ml-0"
+              aria-label="Carousel navigation"
+            >
               <div className="flex gap-2">
                 <button
                   onClick={() => scroll("left")}

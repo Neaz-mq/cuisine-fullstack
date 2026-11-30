@@ -80,45 +80,66 @@ body {
 }
 
 /* ---------------------------------------------------------------------
-   react-toastify theming — matches the site's green/orange brand palette
-   and gives a softer, more premium feel than the library defaults.
-   These are react-toastify's own CSS custom properties, so this is the
-   supported way to theme it (no need to fight the library's internal
-   styles with !important overrides).
+   react-toastify theming — সাইটের নিজস্ব রং: সাদা কার্ড, কালো লেখা,
+   কমলা (#FF9540) আইকন — পণ্যের পাতার কার্ড/ডায়ালগের সাথে মেলানো।
+
+   ⚠️ কেন `:root { --toastify-color-success: … }` আর নেই: আগে এখানে
+   গাঢ় সবুজ (#2c6252) দেওয়া ছিল, কিন্তু layout.tsx-এ library-র CSS
+   এই ফাইলের *পরে* import হয় আর library-র নিজের `:root` মান সমান
+   specificity-তে পরে বসে জিতে যেত — তাই বাস্তবে ডিফল্ট ঝকঝকে সবুজ
+   (#07bc0c) দেখাচ্ছিল। এখন সব নিয়ম `.Toastify__toast.cuisine-toast`
+   (দুটো class) দিয়ে লেখা, যা import-এর ক্রমের উপর নির্ভর করে না।
+   (`cuisine-toast` আসে layout.tsx-এর `toastClassName` থেকে।)
+
+   ⚠️ progress bar-কে কখনো `display: none` করবেন না: react-toastify-এ
+   toast বন্ধ হয় ওই bar-এর animation শেষ হলেই। লুকাতে হলে
+   <ToastContainer hideProgressBar /> — layout.tsx-এ তাই করা আছে।
    ------------------------------------------------------------------- */
-:root {
-  --toastify-color-success: #2c6252;
-  --toastify-color-error: #ff4c15;
-  --toastify-color-info: #2c6252;
-  --toastify-color-warning: #f5a524;
+.Toastify__toast.cuisine-toast {
+  /* আইকনের রং — প্রকারভেদে। success/info কমলা, error লালচে-কমলা। */
+  --toastify-icon-color-success: #ff9540;
+  --toastify-icon-color-info: #ff9540;
+  --toastify-icon-color-warning: #f5a524;
+  --toastify-icon-color-error: #ff4c15;
 
-  --toastify-toast-width: 380px;
-  --toastify-toast-min-height: 56px;
-  --toastify-toast-bd-radius: 14px;
-  --toastify-toast-shadow: 0 12px 32px -8px rgba(17, 24, 21, 0.25);
-}
-
-.cuisine-toast {
-  font-family: var(--font-poppins), sans-serif !important;
-  font-size: 0.9rem;
+  width: min(380px, 100%);
+  min-height: 56px;
+  padding: 14px 16px;
+  margin-bottom: 8px;
   align-items: center;
-  backdrop-filter: blur(6px);
+
+  background: #ffffff;
+  color: #000000;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.2);
+
+  font-family: var(--font-poppins), sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 
-.Toastify__progress-bar {
-  height: 3px;
-  opacity: 0.85;
+.Toastify__toast.cuisine-toast .Toastify__toast-icon {
+  width: 22px;
 }
 
-.Toastify__close-button {
-  opacity: 0.75;
+.Toastify__toast.cuisine-toast .Toastify__close-button {
+  color: #000000;
+  opacity: 0.5;
   transition: opacity 0.15s ease;
 }
 
-.Toastify__close-button:hover {
+.Toastify__toast.cuisine-toast .Toastify__close-button:hover {
   opacity: 1;
 }
 
-.Toastify__toast-icon {
-  width: 22px;
+/* মোবাইল: library নিজে toast-কে পর্দার প্রান্ত থেকে প্রান্ত, গোলাকার কোণ
+   ছাড়া, একদম তলায় বসায়। আমরা চাই দু'পাশে ফাঁক রেখে ভাসমান কার্ড —
+   আর iPhone-এর নিচের দাগের উপরে। */
+@media only screen and (max-width: 480px) {
+  .Toastify .Toastify__toast-container--bottom-center {
+    bottom: max(16px, env(safe-area-inset-bottom));
+    padding: 0 16px;
+  }
 }

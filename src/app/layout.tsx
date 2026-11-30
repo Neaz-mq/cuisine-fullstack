@@ -105,14 +105,17 @@ export default function RootLayout({
         {/* >>> CHANGED (২/২): ডেমো একাউন্টে DEMO_BLOCKED 403 এলে টোস্ট দেখায়।
             ToastContainer-এর পাশেই থাকতে হবে। */}
         <DemoGuard />
+        {/* ⚠️ position="bottom-center": পাতার নিচের মাঝখানে, নিচ থেকে উঠে আসে।
+            hideProgressBar: কমে-আসা দাগটা আর নেই (বসের নির্দেশ)। রং/আকার
+            globals.css-এর `.cuisine-toast` থেকে। */}
         <ToastContainer
-          position="top-right"
-          autoClose={3500}
-          newestOnTop
+          position="bottom-center"
+          autoClose={2500}
+          hideProgressBar
           closeOnClick
           pauseOnHover
           draggable
-          theme="colored"
+          theme="light"
           transition={Slide}
           limit={3}
           toastClassName="cuisine-toast"
